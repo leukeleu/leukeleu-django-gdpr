@@ -1,5 +1,9 @@
+import sys
+import unittest
+
 from functools import partial
 from pathlib import Path
+from typing import TYPE_CHECKING
 from unittest import mock
 
 from faker import Faker
@@ -9,6 +13,10 @@ from django.test import TestCase
 
 from leukeleu_django_gdpr.anonymize import BaseAnonymizer, is_anonymizer_function
 from tests.custom_users.models import CustomUser
+
+if TYPE_CHECKING:
+    # Deliberately unavailable at runtime, see test_type_checking_only_annotations
+    from django.db.models import Field, Model  # noqa: TC004
 
 
 def _get_models():
@@ -277,3 +285,19 @@ class IsAnonymizerFunctionTest(TestCase):
 
         self.assertFalse(is_anonymizer_function(lambda *args: None))
         self.assertFalse(is_anonymizer_function(lambda **kwargs: None))
+
+    @unittest.skipUnless(
+        sys.version_info >= (3, 14),
+        "Annotations are evaluated eagerly at definition time before Python 3.14",
+    )
+    def test_type_checking_only_annotations(self) -> None:
+        # Field and Model are only imported under TYPE_CHECKING, so evaluating
+        # these annotations would raise a NameError.
+        def anonymizer_function(obj: Model, field: Field) -> str:
+            return ""
+
+        def no_arguments() -> Model:
+            pass
+
+        self.assertTrue(is_anonymizer_function(anonymizer_function))
+        self.assertFalse(is_anonymizer_function(no_arguments))
