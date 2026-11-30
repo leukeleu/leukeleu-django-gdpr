@@ -11,8 +11,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  ci:
-    name: Setup, Lint & Test Leukeleu Django GDPR
+  lint:
+    name: Lint Leukeleu Django GDPR
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -24,5 +24,30 @@ jobs:
         uses: ./.github/actions/python-setup
       - name: Lint
         uses: ./.github/actions/python-lint
+
+  test:
+    name: Test Leukeleu Django GDPR (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # Keep in sync with requires-python in pyproject.toml
+        python-version:
+          - "3.10"
+          - "3.11"
+          - "3.12"
+          - "3.13"
+          - "3.14"
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Setup
+        uses: ./.github/actions/python-setup
+        with:
+          python-version: ${{ matrix.python-version }}
       - name: Test
         uses: ./.github/actions/python-test
