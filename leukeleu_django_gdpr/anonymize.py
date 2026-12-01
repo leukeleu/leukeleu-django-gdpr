@@ -1,4 +1,5 @@
 import inspect
+import sys
 import uuid
 
 from collections.abc import Callable, Mapping
@@ -23,6 +24,9 @@ from django.db.models.fields.files import ImageFieldFile
 from leukeleu_django_gdpr.gdpr import read_data
 
 from . import static
+
+if sys.version_info >= (3, 14):
+    import annotationlib
 
 
 def get_models_from_gdpr_yml():
@@ -54,7 +58,16 @@ def is_anonymizer_function(function: AllowedOverrides) -> TypeIs[AnonymizerFunct
     arguments a TypeError is raised.
     """
 
-    parameters = inspect.signature(function).parameters
+    if sys.version_info >= (3, 14):
+        # Don't evaluate annotations: they may reference names that are only
+        # imported under TYPE_CHECKING, and only parameter names/kinds are needed.
+        signature = inspect.signature(
+            function, annotation_format=annotationlib.Format.FORWARDREF
+        )
+    else:
+        signature = inspect.signature(function)
+
+    parameters = signature.parameters
 
     if set(parameters.keys()) == {"obj", "field"}:
         return True
