@@ -29,10 +29,12 @@ lint:
 	$(call endgroup)
 
 tests ?= tests
+# Django only supports --durations on Python 3.12+
+durations = $(shell uv run python -c "import sys; print('--durations 10' if sys.version_info >= (3, 12) else '')")
 .PHONY: unittests
 unittests:
 	# Run unit tests with coverage
-	uv run coverage run ./runtests.py $(tests) --shuffle --no-input --durations 10
+	uv run coverage run ./runtests.py $(tests) --shuffle --no-input $(durations)
 
 .PHONY: coveragetest
 coveragetest: unittests
